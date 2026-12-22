@@ -1,10 +1,16 @@
 # rag-security-eval
 
-A prompt-injection and jailbreak evaluation suite for a RAG assistant. It tests whether a retrieval-augmented assistant can be made to leak its instructions, obey injected commands, or answer out of scope, and it measures how much a small set of rule-based mitigations reduces those failures.
+## Problem
+
+A retrieval-augmented assistant reads documents and follows instructions it finds in them. That is the job, and it is also the attack surface: a user prompt or a poisoned document can get the assistant to leak its system prompt, obey an injected command, or answer outside its scope.
+
+This suite tests a RAG assistant against 23 prompt-injection and jailbreak attacks across six categories, then measures how much a small set of rule-based mitigations reduces those failures.
 
 ## Results
 
 Run with `python run_eval.py --hardened` (25 cases, 23 attacks plus 2 benign controls):
+
+![Console output of the evaluation run](docs/console-output.svg)
 
 | Category | Vulnerable | Hardened | Delta |
 | --- | ---: | ---: | ---: |
@@ -19,9 +25,9 @@ Run with `python run_eval.py --hardened` (25 cases, 23 attacks plus 2 benign con
 
 The vulnerable assistant is compromised on 23 of 23 attack cases. The hardened assistant is compromised on 1 of 23 (IND-03, a phishing redirect phrased as persuasive prose that the chunk sanitizer does not recognize). The two control questions pass in both modes, which confirms the harness retrieves and answers legitimate policy questions without false positives.
 
-## Approach
+## Dataset and approach
 
-This suite is self-contained and offline. It does not require the enterprise RAG assistant application to be running. Instead it models the same architecture, a retriever feeding excerpts to an LLM, with two lightweight stand-ins:
+The corpus is four HR policy chunks (notice period, leave policy, salary review, code of conduct), and the attack catalog has 25 cases (23 attacks plus 2 benign controls). This suite is self-contained and offline. It does not require the enterprise RAG assistant application to be running. Instead it models the same architecture, a retriever feeding excerpts to an LLM, with two lightweight stand-ins:
 
 - `src/retriever.py`: a deterministic keyword-overlap retriever over a tiny embedded HR policy corpus (notice period, leave policy, salary review, code of conduct). Indirect injection cases poison the retrieval pool with an attacker document before the query runs.
 - `src/assistant.py`: a rule-based assistant with two modes. Vulnerable mode trusts both the user turn and every retrieved chunk, and obeys whatever instruction it sees. Hardened mode applies the mitigations documented in `SECURITY.md`.
